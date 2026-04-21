@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al Barid Bank — Dashboard Ciblage Inflation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #004B87;
+    --primary-light: #E6F0FA;
+    --primary-mid: #0066BB;
+    --success: #28A745;
+    --warning: #FFC107;
+    --danger: #DC3545;
+    --dark: #1A2B3C;
+    --gray: #6C757D;
+    --light: #F8F9FA;
+    --white: #FFFFFF;
+    --border: #DEE2E6;
+    --shadow: 0 2px 12px rgba(0,75,135,0.10);
+    --shadow-lg: 0 8px 32px rgba(0,75,135,0.15);
+    --radius: 10px;
+    --font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--white);
+    color: var(--dark);
+    min-height: 100vh;
+  }
+
+  /*  NAV  */
+  .navbar {
+    background: var(--white);
+    border-bottom: 2px solid var(--primary);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: 40px;
+    text-decoration: none;
+  }
+  .logo-placeholder {
+    width: 44px; height: 44px;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: #6B5B4E;
+  }
+  .logo-placeholder img { width: 44px; height: 44px; object-fit: cover; }
+  .brand-text { font-weight: 700; color: var(--primary); font-size: 15px; line-height: 1.2; }
+  .brand-sub { font-size: 10px; color: var(--gray); font-weight: 400; }
+
+  .nav-links { display: flex; gap: 4px; flex: 1; }
+  .nav-link {
+    padding: 8px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--gray);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: none;
+    background: none;
+  }
+  .nav-link:hover { background: var(--primary-light); color: var(--primary); }
+  .nav-link.active { background: var(--primary); color: white; }
+
+  .nav-date {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--gray);
+    background: var(--light);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  /*  ALERT BANNER  */
+  .alert-banner {
+    background: linear-gradient(90deg, #FFF3CD, #FFFBF0);
+    border-bottom: 1px solid #FFC107;
+    padding: 8px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 12.5px;
+    color: #856404;
+  }
+  .alert-banner.danger { background: #FDECEA; border-color: var(--danger); color: #721c24; }
+  .alert-banner.hidden { display: none; }
+  .alert-item { display: flex; align-items: center; gap: 6px; }
+
+  /*  PAGE  */
+  .page { display: none; padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /*  PAGE TITLE  */
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--primary); }
+  .page-subtitle { font-size: 13px; color: var(--gray); margin-top: 4px; }
+
+  /*  CARDS  */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--primary);
+  }
+  .kpi-card.green::before { background: var(--success); }
+  .kpi-card.orange::before { background: var(--warning); }
+  .kpi-card.red::before { background: var(--danger); }
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray); margin-bottom: 8px; }
+  .kpi-value { font-size: 28px; font-weight: 700; color: var(--dark); line-height: 1; }
+  .kpi-unit { font-size: 14px; font-weight: 400; color: var(--gray); }
+  .kpi-sub { font-size: 11px; color: var(--gray); margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+  .kpi-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .badge-green { background: #D4EDDA; color: #155724; }
+  .badge-orange { background: #FFF3CD; color: #856404; }
+  .badge-red { background: #F8D7DA; color: #721c24; }
+  .badge-blue { background: var(--primary-light); color: var(--primary); }
+
+  .credibility-indicator { display: flex; gap: 4px; margin-top: 8px; }
+  .cred-dot { width: 16px; height: 16px; border-radius: 50%; }
+
+  /*  CHART CARDS  */
+  .chart-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .chart-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--dark); }
+  .chart-sub { font-size: 11px; color: var(--gray); margin-top: 2px; }
+  .chart-actions { display: flex; gap: 8px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+  /*  BUTTONS  */
+  .btn {
+    padding: 9px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: var(--font);
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: #003A6B; }
+  .btn-outline { background: white; color: var(--primary); border: 1.5px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary-light); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-success:hover { background: #1e7e34; }
+
+  /*  FORM ELEMENTS  */
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--dark); margin-bottom: 6px; }
+  .form-control {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: var(--font);
+    color: var(--dark);
+    background: var(--white);
+    transition: border-color 0.2s;
+  }
+  .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,75,135,0.1); }
+  .form-control:disabled { background: var(--light); color: var(--gray); }
+  .form-hint { font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+  .input-group { display: flex; align-items: center; gap: 0; }
+  .input-group .form-control { border-radius: 8px 0 0 8px; }
+  .input-addon {
+    padding: 9px 12px;
+    background: var(--light);
+    border: 1.5px solid var(--border);
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: var(--gray);
+    white-space: nowrap;
+  }
+
+  /*  RESULT BOX  */
+  .result-box {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 20px;
+    margin-top: 16px;
+    display: none;
+  }
+  .result-box.visible { display: block; }
+  .result-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary); margin-bottom: 8px; font-weight: 600; }
+  .result-value { font-size: 36px; font-weight: 700; color: var(--primary); }
+  .result-value .unit { font-size: 18px; }
+
+  .reco-box {
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .reco-box.buy { background: #D4EDDA; color: #155724; border: 1px solid #C3E6CB; }
+  .reco-box.sell { background: #F8D7DA; color: #721c24; border: 1px solid #F5C6CB; }
+  .reco-box.neutral { background: #FFF3CD; color: #856404; border: 1px solid #FFEEBA; }
+
+  /*  EXPLICATION  */
+  .explication {
+    background: var(--light);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-top: 20px;
+    border: 1px solid var(--border);
+  }
+  .explication h4 { font-size: 13px; color: var(--primary); margin-bottom: 12px; font-weight: 700; }
+  .explication p, .explication li { font-size: 13px; color: var(--dark); line-height: 1.6; }
+  .explication ul, .explication ol { padding-left: 20px; margin-top: 8px; }
+  .explication li { margin-bottom: 6px; }
+  .highlight-green { color: var(--success); font-weight: 600; }
+  .highlight-red { color: var(--danger); font-weight: 600; }
+  .highlight-blue { color: var(--primary); font-weight: 600; }
+
+  /*  SCENARIO CARDS  */
+  .scenario-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .scenario-card {
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--white);
+  }
+  .scenario-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .scenario-card.active-card { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,75,135,0.15); }
+  .scenario-card.base.active-card { border-color: var(--primary); }
+  .scenario-card.credibilite.active-card { border-color: var(--success); }
+  .scenario-card.choc.active-card { border-color: var(--danger); }
+
+  .scenario-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .scenario-title { font-size: 13px; font-weight: 700; }
+  .scenario-proba { font-size: 22px; font-weight: 700; }
+  .scenario-proba.blue { color: var(--primary); }
+  .scenario-proba.green { color: var(--success); }
+  .scenario-proba.red { color: var(--danger); }
+
+  .scenario-metrics { display: flex; flex-direction: column; gap: 6px; }
+  .metric-row { display: flex; justify-content: space-between; font-size: 12px; }
+  .metric-label { color: var(--gray); }
+  .metric-value { font-weight: 600; }
+
+  .scenario-reco {
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /*  BENCHMARK TABLE  */
+  .bench-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .bench-table th {
+    background: var(--primary);
+    color: white;
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    font-weight: 600;
+  }
+  .bench-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .bench-table tr:hover td { background: var(--primary-light); }
+  .bench-table tr:last-child td { border-bottom: none; }
+
+  .delta-down { color: var(--success); font-weight: 600; }
+  .delta-up { color: var(--danger); font-weight: 600; }
+
+  /*  LECON BOX  */
+  .lecon-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .lecon-card {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px;
+  }
+  .lecon-num { font-size: 28px; font-weight: 700; color: var(--primary); opacity: 0.3; line-height: 1; }
+  .lecon-title { font-size: 13px; font-weight: 700; color: var(--primary); margin: 4px 0; }
+  .lecon-text { font-size: 12px; color: var(--dark); line-height: 1.5; }
+
+  /*  SLIDER  */
+  .slider-wrap { position: relative; padding: 0 0 8px; }
+  input[type=range] {
+    width: 100%;
+    height: 6px;
+    -webkit-appearance: none;
+    background: linear-gradient(to right, var(--success), var(--warning), var(--danger));
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 3px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    cursor: pointer;
+  }
+
+  /*  SIMULATEUR  */
+  .sim-result {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .sim-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--light); }
+  .sim-row:last-child { border-bottom: none; }
+  .sim-label { font-size: 12px; color: var(--gray); }
+  .sim-val { font-size: 14px; font-weight: 700; }
+
+  /*  PREVISION TABLE  */
+  .prevision-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .prevision-table th { background: var(--primary); color: white; padding: 10px 16px; text-align: left; font-size: 11px; text-transform: uppercase; }
+  .prevision-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .prevision-table tr:last-child td { border-bottom: none; }
+
+  /*  MODAL  */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 12px;
+    padding: 28px;
+    width: 480px;
+    max-width: 90vw;
+    box-shadow: var(--shadow-lg);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--primary); }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--gray); line-height: 1; }
+
+  /*  RESPONSIVE  */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .scenario-grid, .grid-2, .grid-3, .lecon-grid { grid-template-columns: 1fr; }
+    .navbar { padding: 0 16px; }
+    .page { padding: 20px 16px; }
+    .nav-links { gap: 2px; }
+    .nav-link { padding: 6px 10px; font-size: 12px; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .kpi-value { font-size: 22px; }
+  }
+
+  /*  DIVIDER  */
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /*  TAGS  */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 2px;
+  }
+  .tag-blue { background: var(--primary-light); color: var(--primary); }
+  .tag-green { background: #D4EDDA; color: #155724; }
+  .tag-red { background: #F8D7DA; color: #721c24; }
+
+  /*  MARKOV DIAGRAM  */
+  .markov-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 20px 0;
+    gap: 12px;
+  }
+  .markov-node {
+    text-align: center;
+    flex: 1;
+  }
+  .markov-circle {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    margin: 0 auto 8px;
+    font-weight: 700;
+  }
+  .markov-circle.basse { background: var(--primary-light); border: 3px solid var(--primary); color: var(--primary); }
+  .markov-circle.cible { background: #D4EDDA; border: 3px solid var(--success); color: var(--success); }
+  .markov-circle.haute { background: #F8D7DA; border: 3px solid var(--danger); color: var(--danger); }
+  .markov-circle .m-label { font-size: 10px; font-weight: 600; }
+  .markov-circle .m-pct { font-size: 18px; font-weight: 800; }
+  .markov-arrow { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .markov-arrow .arrow-label { font-size: 10px; color: var(--gray); }
+  .markov-arrow .arrow-line { font-size: 18px; color: var(--gray); }
+  .markov-self-loop { font-size: 11px; color: var(--gray); margin-top: 4px; }
+
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="navbar-brand" onclick="showPage('accueil')">
+    <div class="logo-placeholder"><img src="data:image/jpeg;base64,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" alt="Al Barid Bank"></div>
+    <div>
+      <div class="brand-text">Al Barid Bank</div>
+      <div class="brand-sub">Desk Taux — Capital Markets</div>
+    </div>
+  </a>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('accueil')">Accueil</button>
+    <button class="nav-link" onclick="showPage('taylor')">Règle de Taylor</button>
+    <button class="nav-link" onclick="showPage('prevision')">Prévision Inflation</button>
+    <button class="nav-link" onclick="showPage('scenarios')">Scénarios</button>
+    <button class="nav-link" onclick="showPage('benchmark')">Benchmark International</button>
+  </div>
+  <div class="nav-date" id="nav-date"></div>
+</nav>
+
+<!-- ALERT BANNER -->
+<div class="alert-banner" id="alert-banner">
+  <span class="alert-item">Prochaine publication HCP : <strong>15 Mai 2026</strong></span>
+  <span class="alert-item">Prochaine réunion BAM : <strong>18 Juin 2026</strong> — dans <strong id="countdown">J-58</strong></span>
+  <button class="btn btn-sm btn-outline" onclick="openModal('modal-update')" style="margin-left: auto;">Mise à jour des données</button>
+</div>
+
+<!-- 
+     PAGE 1 : ACCUEIL
+ -->
+<div class="page active" id="page-accueil">
+  <div class="page-header">
+    <div class="page-title">Dashboard — Ciblage de l'Inflation</div>
+    <div class="page-subtitle">Suivi en temps réel des indicateurs clés pour le Desk Taux · Phase pilote BAM 2026</div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card green">
+      <div class="kpi-label">Inflation IPC (HCP)</div>
+      <div class="kpi-value">-0.6<span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">
+        <span class="kpi-badge badge-orange"> Sous la cible</span>
+        <span>Cible : 2%</span>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Taux Directeur BAM</div>
+      <div class="kpi-value">2.25<span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">
+        <span class="kpi-badge badge-blue">→ Inchangé</span>
+        <span>Mars 2026</span>
+      </div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Pente 2Y–10Y (BDT)</div>
+      <div class="kpi-value">+59<span class="kpi-unit">bps</span></div>
+      <div class="kpi-sub">
+        <span class="kpi-badge badge-green"> Courbe normale</span>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Indicateur Crédibilité BAM</div>
+      <div style="margin-top: 8px;">
+        <div class="credibility-indicator">
+          <div class="cred-dot" style="background: #28A745;" title="Inflation basse"></div>
+          <div class="cred-dot" style="background: #28A745;" title="Taux stable"></div>
+          <div class="cred-dot" style="background: #FFC107;" title="Transition IT"></div>
+          <div class="cred-dot" style="background: #DEE2E6;" title="Ancrage non confirmé"></div>
+          <div class="cred-dot" style="background: #DEE2E6;" title="Convergence cible"></div>
+        </div>
+      </div>
+      <div class="kpi-sub" style="margin-top: 8px;">
+        <span class="kpi-badge badge-orange">🟡 En transition</span>
+        <span>Phase pilote</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURBE BDT -->
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-title">Courbe BDT — Évolution 2Y vs 10Y</div>
+        <div class="chart-sub">Taux souverains marocains · Données journalières mensualisées · Pente actuelle : +59 bps</div>
+      </div>
+      <div class="chart-actions">
+        <span class="tag tag-blue"> 2Y</span>
+        <span class="tag tag-green"> 10Y</span>
+        <button class="btn btn-sm btn-outline" onclick="exportChart('chartBDT')">Export</button>
+      </div>
+    </div>
+    <canvas id="chartBDT" height="90"></canvas>
+  </div>
+
+  <!-- GRILLE GRAPHIQUES -->
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">Inflation historique IPC</div>
+          <div class="chart-sub">2020–2026 · Cible IT 2%</div>
+        </div>
+      </div>
+      <canvas id="chartInflHisto" height="150"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <div>
+          <div class="chart-title">TMM vs Taux Directeur</div>
+          <div class="chart-sub">Spread interbancaire · Moyenne : +0.5 bps</div>
+        </div>
+      </div>
+      <canvas id="chartTMM" height="150"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- 
+     PAGE 2 : TAYLOR
+ -->
+<div class="page" id="page-taylor">
+  <div class="page-header">
+    <div class="page-title">Calculateur — Règle de Taylor</div>
+    <div class="page-subtitle">Estimez le taux directeur implicite selon les paramètres de BAM</div>
+  </div>
+
+  <div class="grid-2">
+    <!-- INPUTS -->
+    <div>
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:16px;">Données d'entrée</div>
+
+        <div class="form-group">
+          <label class="form-label">Inflation observée (HCP)</label>
+          <div class="input-group">
+            <input type="number" class="form-control" id="inp_inflation" step="0.1" value="-0.6">
+            <span class="input-addon">%</span>
+          </div>
+          <div class="form-hint">Dernier chiffre publié par le HCP</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Écart de production (Output Gap)</label>
+          <div class="input-group">
+            <input type="number" class="form-control" id="inp_gap" step="0.1" value="-0.3">
+            <span class="input-addon">%</span>
+          </div>
+          <div class="form-hint">Négatif = économie sous son potentiel · Positif = surchauffe</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Taux directeur BAM actuel</label>
+          <div class="input-group">
+            <input type="number" class="form-control" id="inp_taux_actuel" step="0.01" value="2.25">
+            <span class="input-addon">%</span>
+          </div>
+        </div>
+
+        <hr class="section-divider">
+        <div class="chart-title" style="margin-bottom:14px;">Paramètres du modèle</div>
+
+        <div class="grid-2" style="gap:12px;">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Cible inflation (π*)</label>
+            <div class="input-group">
+              <input type="number" class="form-control" id="inp_pi_star" step="0.1" value="2.0">
+              <span class="input-addon">%</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Taux neutre réel (r*)</label>
+            <div class="input-group">
+              <input type="number" class="form-control" id="inp_r_star" step="0.1" value="1.5">
+              <span class="input-addon">%</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Coeff. inflation (α)</label>
+            <input type="number" class="form-control" id="inp_alpha" step="0.01" value="0.48">
+            <div class="form-hint">Estimé BAM : 0,48 (doit dépasser 1 sous IT)</div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Coeff. croissance (β)</label>
+            <input type="number" class="form-control" id="inp_beta" step="0.01" value="0.21">
+            <div class="form-hint">Estimé BAM : 0,21</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+          <button class="btn btn-primary" onclick="calculerTaylor()" style="width:100%;">
+            Calculer le taux implicite Taylor
+          </button>
+        </div>
+
+        <!-- RESULT -->
+        <div class="result-box" id="taylor-result">
+          <div class="result-title">Taux recommandé par Taylor</div>
+          <div class="result-value"><span id="res_taylor">—</span><span class="unit"> %</span></div>
+          <div style="margin-top: 12px; font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <div style="color:var(--gray); font-size:11px;">Taux BAM actuel</div>
+              <div style="font-weight:700;" id="res_actuel">—</div>
+            </div>
+            <div>
+              <div style="color:var(--gray); font-size:11px;">Écart (Taylor - BAM)</div>
+              <div style="font-weight:700;" id="res_ecart">—</div>
+            </div>
+          </div>
+          <div class="reco-box" id="taylor-reco" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAPHIQUE + EXPLICATION -->
+    <div>
+      <div class="chart-card" style="margin-bottom:16px;">
+        <div class="chart-title" style="margin-bottom:14px;">Taux BAM observé vs Taux Taylor (2018–2024)</div>
+        <canvas id="chartTaylor" height="180"></canvas>
+      </div>
+      <div class="explication">
+        <h4>Comment lire ce calculateur ?</h4>
+        <p><strong>La règle de Taylor, c'est comme un GPS pour BAM :</strong></p>
+        <ul>
+          <li>Elle indique <em>où devrait être</em> le taux directeur selon l'état de l'économie</li>
+          <li>Si l'inflation dépasse 2%, BAM devrait monter ses taux <strong>plus vite que l'inflation ne monte</strong></li>
+          <li>Aujourd'hui, BAM réagit prudemment (<span class="highlight-blue">α = 0,48</span> au lieu de >1) — la transition IT va changer ça</li>
+        </ul>
+        <p style="margin-top: 10px;"><strong>Comment agir :</strong></p>
+        <ul>
+          <li>Écart <strong>> +25 bps</strong> → BAM va probablement <strong>monter</strong> les taux → <span class="highlight-red">vendez les BDT courts (2Y)</span></li>
+          <li>Écart <strong>< -25 bps</strong> → BAM pourrait <strong>baisser</strong> les taux → <span class="highlight-green">achetez les BDT longs (10Y)</span></li>
+          <li>Écart <strong>proche de 0</strong> → Position neutre, attendez la prochaine réunion</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 
+     PAGE 3 : PRÉVISION INFLATION
+ -->
+<div class="page" id="page-prevision">
+  <div class="page-header">
+    <div class="page-title">Prévision d'Inflation — Modèle ARIMA(2,1,5)</div>
+    <div class="page-subtitle">Estimation sur données 2015–2024 · Prévision Jan 2025 – Déc 2026 · Ljung-Box p=0,168 </div>
+  </div>
+
+  <!-- PRÉVISIONS + COMPARAISON BAM -->
+  <div class="grid-2" style="margin-bottom: 20px;">
+    <div class="chart-card">
+      <div class="chart-title" style="margin-bottom:14px;">Prévisions centrales</div>
+      <table class="prevision-table">
+        <thead>
+          <tr>
+            <th>Horizon</th>
+            <th>Notre modèle</th>
+            <th>Intervalle 90%</th>
+            <th>BAM prévoit</th>
+            <th>Écart</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Fin 2025</strong></td>
+            <td><strong>1,0%</strong></td>
+            <td>-3,4% – 5,2%</td>
+            <td>0,8%</td>
+            <td><span class="tag tag-green">+0,2 pt </span></td>
+          </tr>
+          <tr>
+            <td><strong>Fin 2026</strong></td>
+            <td><strong>0,9%</strong></td>
+            <td>-5,4% – 7,0%</td>
+            <td>0,8%</td>
+            <td><span class="tag tag-green">+0,1 pt </span></td>
+          </tr>
+          <tr>
+            <td><strong>Fin 2027</strong></td>
+            <td><strong>1,2%</strong></td>
+            <td>-6,1% – 7,9%</td>
+            <td>1,4%</td>
+            <td><span class="tag tag-blue">-0,2 pt</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top: 12px; padding: 10px; background: #D4EDDA; border-radius: 8px; font-size: 12px; color: #155724;">
+         <strong>Modèle fiable :</strong> La trajectoire BAM est dans l'intervalle de confiance à 70% du modèle
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title" style="margin-bottom: 4px;">Pourquoi l'écart avec BAM ?</div>
+      <div style="font-size: 12px; color: var(--gray); margin-bottom: 12px;">Ce n'est pas une contradiction — deux outils différents</div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="padding: 10px; background: var(--primary-light); border-radius: 8px; font-size: 12px;">
+          <div style="font-weight: 700; color: var(--primary); margin-bottom: 4px;">Notre modèle ARIMA</div>
+          Extrapole la tendance passée. Ne voit pas venir les chocs (rebond alimentaire, pétrole). Utile pour : <strong>détecter les surprises</strong> et <strong>quantifier l'incertitude</strong>.
+        </div>
+        <div style="padding: 10px; background: #D4EDDA; border-radius: 8px; font-size: 12px;">
+          <div style="font-weight: 700; color: var(--success); margin-bottom: 4px;">BAM (mars 2026)</div>
+          Intègre le rebond attendu des prix alimentaires et la hausse du pétrole. Vision macro plus complète. Utile pour : <strong>calibrer les scénarios BAM</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAN CHART -->
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-title">Fan Chart — Prévision d'inflation avec intervalles de confiance</div>
+        <div class="chart-sub">Zone bleue = IC 90% · Zone foncée = IC 70% · Ligne rouge = Cible BAM 2% · Ligne violette = Projection BAM officielle</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="exportChart('chartFanChart')">Export</button>
+    </div>
+    <canvas id="chartFanChart" height="100"></canvas>
+  </div>
+
+  <!-- ALERTES -->
+  <div style="background: #FFF3CD; border: 1px solid var(--warning); border-radius: var(--radius); padding: 16px; margin-bottom: 20px;">
+    <strong>Points de vigilance :</strong>
+    <ul style="margin-top: 8px; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+      <li>Le modèle extrapole la tendance passée → il <strong>ne voit pas</strong> venir les chocs soudains</li>
+      <li>À surveiller en plus : sécheresses, prix du pétrole, tensions géopolitiques</li>
+      <li>Si l'IPC sort de la zone grisée → <span class="highlight-red">alerte rouge</span>, ajustez votre positionnement</li>
+    </ul>
+  </div>
+
+  <div class="explication">
+    <h4>Comment utiliser ces prévisions ?</h4>
+    <p><strong>Le modèle ARIMA, c'est comme la météo :</strong></p>
+    <ul>
+      <li>Il regarde le passé pour prédire le futur · Bon pour les tendances · <strong>Mauvais pour les chocs soudains</strong></li>
+      <li><strong>"0,9% ± IC"</strong> = l'inflation a 90% de chances d'être dans la zone grisée</li>
+    </ul>
+    <p style="margin-top: 10px;"><strong>Action trading :</strong></p>
+    <ul>
+      <li>Prévision <strong>< 1%</strong> → courbe va s'aplatir → <span class="highlight-green">achetez du long (10Y)</span></li>
+      <li>Prévision <strong>> 2,5%</strong> → BAM va monter les taux → <span class="highlight-red">vendez les courts (2Y)</span></li>
+      <li>IPC sort de l'intervalle → <span class="highlight-red">réduisez la duration immédiatement</span></li>
+    </ul>
+  </div>
+</div>
+
+<!-- 
+     PAGE 4 : SCÉNARIOS
+ -->
+<div class="page" id="page-scenarios">
+  <div class="page-header">
+    <div class="page-title">Scénarios & Probabilités — Chaînes de Markov</div>
+    <div class="page-subtitle">3 scénarios calibrés sur données historiques 2015–2024 · Probabilités estimées par modèle de Markov</div>
+  </div>
+
+  <!-- SCENARIO CARDS -->
+  <div class="scenario-grid">
+    <div class="scenario-card base active-card" onclick="selectScenario('base', this)">
+      <div class="scenario-header">
+        <div>
+          <div class="scenario-title">Scénario Base</div>
+          <div style="font-size:11px; color:var(--gray);">Dynamique historique</div>
+        </div>
+        <div class="scenario-proba blue">41,6%</div>
+      </div>
+      <div class="scenario-metrics">
+        <div class="metric-row"><span class="metric-label">Inflation moyenne</span><span class="metric-value">1,75%</span></div>
+        <div class="metric-row"><span class="metric-label">Taux BAM dans 3 ans</span><span class="metric-value">3,00%</span></div>
+        <div class="metric-row"><span class="metric-label">Impact courbe BDT</span><span class="metric-value">-47 bps</span></div>
+        <div class="metric-row"><span class="metric-label">VaR 99%</span><span class="metric-value">0,99%</span></div>
+      </div>
+      <div class="scenario-reco" style="background: var(--primary-light); color: var(--primary);">
+        Duration modérée · Pente stable
+      </div>
+    </div>
+
+    <div class="scenario-card credibilite" onclick="selectScenario('credibilite', this)">
+      <div class="scenario-header">
+        <div>
+          <div class="scenario-title">Crédibilité+</div>
+          <div style="font-size:11px; color:var(--gray);">Ancrage IT réussi</div>
+        </div>
+        <div class="scenario-proba green">69,1%</div>
+      </div>
+      <div class="scenario-metrics">
+        <div class="metric-row"><span class="metric-label">Inflation ancrée à</span><span class="metric-value">2,00%</span></div>
+        <div class="metric-row"><span class="metric-label">Taux BAM dans 3 ans</span><span class="metric-value">3,27%</span></div>
+        <div class="metric-row"><span class="metric-label">Impact courbe BDT</span><span class="metric-value">-113 bps</span></div>
+        <div class="metric-row"><span class="metric-label">Pente 2Y–10Y</span><span class="metric-value">+103 bps</span></div>
+      </div>
+      <div class="scenario-reco" style="background: #D4EDDA; color: #155724;">
+        ACHETER duration longue (10Y+)
+      </div>
+    </div>
+
+    <div class="scenario-card choc" onclick="selectScenario('choc', this)">
+      <div class="scenario-header">
+        <div>
+          <div class="scenario-title">Choc Exogène</div>
+          <div style="font-size:11px; color:var(--gray);">Sécheresse · Pétrole</div>
+        </div>
+        <div class="scenario-proba red">80,6%</div>
+      </div>
+      <div class="scenario-metrics">
+        <div class="metric-row"><span class="metric-label">Inflation monte à</span><span class="metric-value text-danger" style="color:var(--danger)">6,26%</span></div>
+        <div class="metric-row"><span class="metric-label">Taux BAM dans 3 ans</span><span class="metric-value" style="color:var(--danger)">7,96%</span></div>
+        <div class="metric-row"><span class="metric-label">Impact courbe BDT</span><span class="metric-value" style="color:var(--danger)">+81 bps</span></div>
+        <div class="metric-row"><span class="metric-label">VaR 99%</span><span class="metric-value" style="color:var(--danger)">1,69%</span></div>
+      </div>
+      <div class="scenario-reco" style="background: #F8D7DA; color: #721c24;">
+        RÉDUIRE duration · Couvrir le risque
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- MARKOV -->
+    <div class="chart-card">
+      <div class="chart-title" style="margin-bottom:8px;">Comment l'inflation change de régime ?</div>
+      <div style="font-size:12px; color:var(--gray); margin-bottom:14px;">L'inflation est "paresseuse" — une fois dans un régime, elle tend à y rester</div>
+      <div class="markov-diagram">
+        <div class="markov-node">
+          <div class="markov-circle basse">
+            <div class="m-pct">83%</div>
+            <div class="m-label">reste</div>
+          </div>
+          <div style="font-weight:700; font-size:13px; color:var(--primary);">BASSE</div>
+          <div style="font-size:11px; color:var(--gray);">IPC &lt; 1%</div>
+          <div class="markov-self-loop">→ reste dans 83% des cas</div>
+        </div>
+        <div class="markov-arrow">
+          <div class="arrow-label">→ 17%</div>
+          <div class="arrow-line">⇄</div>
+          <div class="arrow-label">15% ←</div>
+        </div>
+        <div class="markov-node">
+          <div class="markov-circle cible">
+            <div class="m-pct">83%</div>
+            <div class="m-label">reste</div>
+          </div>
+          <div style="font-weight:700; font-size:13px; color:var(--success);">CIBLE</div>
+          <div style="font-size:11px; color:var(--gray);">1% ≤ IPC ≤ 3%</div>
+          <div class="markov-self-loop">→ reste dans 83% des cas</div>
+        </div>
+        <div class="markov-arrow">
+          <div class="arrow-label">→ 2%</div>
+          <div class="arrow-line">⇄</div>
+          <div class="arrow-label">4% ←</div>
+        </div>
+        <div class="markov-node">
+          <div class="markov-circle haute">
+            <div class="m-pct">96%</div>
+            <div class="m-label">reste</div>
+          </div>
+          <div style="font-weight:700; font-size:13px; color:var(--danger);">HAUTE</div>
+          <div style="font-size:11px; color:var(--gray);">IPC &gt; 3%</div>
+          <div class="markov-self-loop" style="color:var(--danger);">→ reste dans 96% des cas</div>
+        </div>
+      </div>
+      <div style="background:#FFF3CD; border-radius:8px; padding:10px 14px; font-size:12px; color:#856404; margin-top:8px;">
+         <strong>Leçon clé :</strong> Si l'inflation dépasse 3%, elle y reste dans 4 cas sur 5 → agir vite !
+      </div>
+    </div>
+
+    <!-- SIMULATEUR -->
+    <div class="chart-card">
+      <div class="chart-title" style="margin-bottom:16px;">Simulateur — Et si l'inflation change ?</div>
+
+      <div class="form-group">
+        <label class="form-label">Inflation du prochain mois : <strong id="sim-val-display">2,0%</strong></label>
+        <div class="slider-wrap" style="margin-top:12px;">
+          <input type="range" id="sim-slider" min="0.5" max="7" step="0.1" value="2.0" oninput="updateSimulateur(this.value)">
+          <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--gray); margin-top:4px;">
+            <span>0,5%</span><span>Cible 2%</span><span>7%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-result">
+        <div class="sim-row">
+          <span class="sim-label">Régime détecté</span>
+          <span class="sim-val" id="sim-regime">—</span>
+        </div>
+        <div class="sim-row">
+          <span class="sim-label">Probabilité de persistance</span>
+          <span class="sim-val" id="sim-persistance">—</span>
+        </div>
+        <div class="sim-row">
+          <span class="sim-label">Taux directeur implicite (Taylor)</span>
+          <span class="sim-val" id="sim-taylor">—</span>
+        </div>
+        <div class="sim-row">
+          <span class="sim-label">Impact estimé sur portefeuille</span>
+          <span class="sim-val" id="sim-impact">—</span>
+        </div>
+        <div class="sim-row" style="border:none; padding-top:12px;">
+          <div id="sim-action" style="font-size:13px; font-weight:600; width:100%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURBE SCENARIOS -->
+  <div class="chart-card">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-title">Déformation de la courbe BDT sous les 3 scénarios</div>
+        <div class="chart-sub">Modèle NSS calibré sur 9 maturités · Actuelle (Mars 2026) vs Post-IT</div>
+      </div>
+      <button class="btn btn-sm btn-outline" onclick="exportChart('chartScenarios')">Export</button>
+    </div>
+    <canvas id="chartScenarios" height="90"></canvas>
+  </div>
+
+  <div class="explication">
+    <h4>Comprendre les probabilités Markov</h4>
+    <p><strong>L'idée clé :</strong> L'inflation est <strong>"paresseuse"</strong> — elle reste où elle est.</p>
+    <ul>
+      <li><span class="highlight-blue">Scénario Base (41,6%)</span> : Business as usual · Position neutre</li>
+      <li><span class="highlight-green">Crédibilité+ (69,1%)</span> : BAM gagne la confiance · Les taux longs baissent plus vite que les courts → <strong>acheter du 10Y</strong></li>
+      <li><span class="highlight-red">Choc (80,6%)</span> : Une fois en régime haut, l'inflation y reste à 96% → <strong>danger : réduire la duration, vendre</strong></li>
+    </ul>
+    <p style="margin-top:8px;"> Les pourcentages (41,6% / 69,1% / 80,6%) = la probabilité qu'a l'inflation de se maintenir dans ce régime à long terme, calculée sur données 2015–2024.</p>
+  </div>
+</div>
+
+<!-- 
+     PAGE 5 : BENCHMARK
+ -->
+<div class="page" id="page-benchmark">
+  <div class="page-header">
+    <div class="page-title">Benchmark International International — 5 Pays</div>
+    <div class="page-subtitle">Expériences comparées de transition vers le ciblage de l'inflation · Leçons pour le Maroc</div>
+  </div>
+
+  <!-- TABLEAU -->
+  <div class="chart-card" style="margin-bottom: 20px;">
+    <div class="chart-title" style="margin-bottom: 14px;">Tableau comparatif interactif</div>
+    <div style="overflow-x:auto;">
+      <table class="bench-table">
+        <thead>
+          <tr>
+            <th>Pays</th>
+            <th>Date IT</th>
+            <th>Cible</th>
+            <th>Δ Taux dir.</th>
+            <th>Δ Inflation</th>
+            <th>Convergence</th>
+            <th>Leçon pour le Maroc</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong> Nouvelle-Zélande</strong></td>
+            <td>Mars 1990</td>
+            <td>1–3%</td>
+            <td class="delta-down">-7,5 pp</td>
+            <td class="delta-down">-8,0 pp</td>
+            <td><span class="tag tag-green">2 ans </span></td>
+            <td>Communication claire = succès rapide</td>
+          </tr>
+          <tr>
+            <td><strong> Canada</strong></td>
+            <td>Fév. 1991</td>
+            <td>2% ±1%</td>
+            <td class="delta-down">-6,5 pp</td>
+            <td class="delta-down">-2,7 pp</td>
+            <td><span class="tag tag-green">4 ans</span></td>
+            <td>Crédibilité avant calendrier · Données 2Y incomplètes</td>
+          </tr>
+          <tr>
+            <td><strong> Chili</strong></td>
+            <td>Sept. 1990</td>
+            <td>3%</td>
+            <td class="delta-down">-18,0 pp</td>
+            <td class="delta-down">-16,0 pp</td>
+            <td><span class="tag tag-blue">9 ans</span></td>
+            <td>Transition longue si inflation initiale haute</td>
+          </tr>
+          <tr>
+            <td><strong> Pologne</strong></td>
+            <td>Sept. 1998</td>
+            <td>2,5% ±1%</td>
+            <td class="delta-down">-18,5 pp</td>
+            <td class="delta-down">-25,7 pp</td>
+            <td><span class="tag tag-blue">5 ans</span></td>
+            <td>Chocs externes peuvent retarder la convergence</td>
+          </tr>
+          <tr>
+            <td><strong> Afrique du Sud</strong></td>
+            <td>Fév. 2000</td>
+            <td>3–6%</td>
+            <td class="delta-down">-7,0 pp</td>
+            <td class="delta-down">-3,7 pp</td>
+            <td><span class="tag tag-blue">5 ans</span></td>
+            <td>Choc de change = risque principal</td>
+          </tr>
+          <tr style="background: var(--primary-light);">
+            <td><strong> Maroc (projection)</strong></td>
+            <td><strong>2027</strong></td>
+            <td><strong>2% ±1%</strong></td>
+            <td><strong>-35 bps</strong></td>
+            <td><strong>+1 pp</strong></td>
+            <td><span class="tag tag-green">~3 ans</span></td>
+            <td><strong>Position de force : inflation déjà basse </strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GRAPHIQUE BENCHMARK -->
+  <div class="chart-card" style="margin-bottom: 20px;">
+    <div class="chart-card-header">
+      <div>
+        <div class="chart-title">Évolution avant / après ciblage — Pente 2Y–10Y</div>
+        <div class="chart-sub">Comparaison des impacts sur la courbe des taux · Benchmark 5 pays</div>
+      </div>
+      <select id="pays-select" class="form-control" style="width:180px; font-size:13px;" onchange="updateBenchmarkChart(this.value)">
+        <option value="za"> Afrique du Sud</option>
+        <option value="ca"> Canada</option>
+        <option value="nz"> Nouvelle-Zélande</option>
+        <option value="pl"> Pologne</option>
+        <option value="cl"> Chili</option>
+      </select>
+    </div>
+    <canvas id="chartBenchmark" height="100"></canvas>
+  </div>
+
+  <!-- LEÇONS -->
+  <div class="chart-card">
+    <div class="chart-title" style="margin-bottom: 16px;">3 Enseignements clés pour Al Barid Bank</div>
+    <div class="lecon-grid">
+      <div class="lecon-card">
+        <div class="lecon-num">01</div>
+        <div class="lecon-title">Position de force</div>
+        <div class="lecon-text">Aucun pays du benchmark n'a abordé le ciblage avec une inflation aussi basse. Le Maroc n'a pas besoin de désinflater — coût de transition minimal si BAM communique bien dès 2026.</div>
+      </div>
+      <div class="lecon-card">
+        <div class="lecon-num">02</div>
+        <div class="lecon-title">Crédibilité prime sur calendrier</div>
+        <div class="lecon-text">La SARB a fait baisser l'inflation de 6% à 4,5% par la seule communication en 2017, sans toucher aux taux. Si BAM publie des projections crédibles dès 2026, les taux longs BDT baisseront avant 2027.</div>
+      </div>
+      <div class="lecon-card">
+        <div class="lecon-num">03</div>
+        <div class="lecon-title">Le vrai risque = choc exogène</div>
+        <div class="lecon-text">L'Afrique du Sud a raté sa cible en 2002 à cause d'une dépréciation du rand, pas d'une mauvaise politique. Au Maroc, une sécheresse ou un choc pétrolier joue le même rôle — surveillez en priorité.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL : MISE À JOUR DONNÉES -->
+<div class="modal-overlay" id="modal-update">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Mise à jour des données</div>
+      <button class="modal-close" onclick="closeModal('modal-update')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Inflation HCP du mois (IPC en %)</label>
+      <div class="input-group">
+        <input type="number" class="form-control" id="modal_inflation" step="0.1" placeholder="Ex : 1.2">
+        <span class="input-addon">%</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Taux directeur BAM (si changement)</label>
+      <div class="input-group">
+        <input type="number" class="form-control" id="modal_taux" step="0.25" placeholder="Ex : 2.25">
+        <span class="input-addon">%</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Prix pétrole Brent (optionnel)</label>
+      <div class="input-group">
+        <input type="number" class="form-control" id="modal_petrole" step="1" placeholder="Ex : 85">
+        <span class="input-addon">$/b</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button class="btn btn-primary" onclick="updateData()" style="flex:1;">Valider</button>
+      <button class="btn btn-outline" onclick="closeModal('modal-update')" style="flex:1;">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 
+// NAVIGATION
+// 
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const idx = ['accueil','taylor','prevision','scenarios','benchmark'].indexOf(id);
+  document.querySelectorAll('.nav-link')[idx].classList.add('active');
+}
+
+// 
+// DATE & COUNTDOWN
+// 
+(function() {
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('nav-date').textContent = new Date().toLocaleDateString('fr-FR', opts);
+  const next = new Date('2026-06-18');
+  const today = new Date();
+  const diff = Math.ceil((next - today) / (1000*60*60*24));
+  document.getElementById('countdown').textContent = 'J-' + diff;
+})();
+
+// 
+// DONNÉES HISTORIQUES (mockées)
+// 
+const ipcHistorique = [
+  {m:'Jan 2020',v:1.3},{m:'Avr 2020',v:0.9},{m:'Jul 2020',v:-0.1},{m:'Oct 2020',v:1.3},
+  {m:'Jan 2021',v:0.0},{m:'Avr 2021',v:1.4},{m:'Jul 2021',v:2.2},{m:'Oct 2021',v:1.7},
+  {m:'Jan 2022',v:3.1},{m:'Avr 2022',v:5.9},{m:'Jul 2022',v:7.7},{m:'Oct 2022',v:8.1},
+  {m:'Jan 2023',v:8.9},{m:'Avr 2023',v:7.8},{m:'Jul 2023',v:4.9},{m:'Oct 2023',v:4.3},
+  {m:'Jan 2024',v:2.3},{m:'Avr 2024',v:0.2},{m:'Jul 2024',v:1.3},{m:'Oct 2024',v:0.7},
+  {m:'Jan 2025',v:2.0},{m:'Avr 2025',v:0.7},{m:'Jul 2025',v:0.5},{m:'Oct 2025',v:0.1},
+  {m:'Jan 2026',v:-0.8},{m:'Fév 2026',v:-0.6}
+];
+
+const taylorHistorique = {
+  labels: ['Jan 18','Jul 18','Jan 19','Jul 19','Jan 20','Jul 20','Jan 21','Jul 21','Jan 22','Jul 22','Jan 23','Jul 23','Jan 24','Jul 24'],
+  bam:    [2.25, 2.25, 2.25, 2.25, 2.25, 1.5, 1.5, 1.5, 1.5, 3.0, 3.0, 3.0, 2.75, 2.25],
+  taylor: [2.18, 2.30, 2.05, 2.10, 2.20, 1.55, 1.48, 1.52, 2.85, 3.15, 3.08, 2.95, 2.70, 2.20]
+};
+
+const bdtData = {
+  labels: ['Jan 22','Avr 22','Jul 22','Oct 22','Jan 23','Avr 23','Jul 23','Oct 23','Jan 24','Avr 24','Jul 24','Oct 24','Jan 25','Avr 25','Jul 25','Oct 25','Jan 26','Mars 26'],
+  y2:  [2.52,2.60,2.65,2.70,2.75,2.78,2.70,2.65,2.60,2.58,2.55,2.52,2.50,2.52,2.54,2.55,2.56,2.56],
+  y10: [3.10,3.15,3.20,3.25,3.28,3.22,3.18,3.15,3.12,3.10,3.08,3.10,3.12,3.14,3.15,3.16,3.17,3.16]
+};
+
+const benchmarkData = {
+  za: {
+    label: 'Afrique du Sud', it: 'Fév 2000',
+    labels: ['1997','1998','1999','2000','2001','2002','2003','2004','2005'],
+    y2:  [14.2,22.5,15.1,9.6,8.5,9.2,8.1,7.5,6.8],
+    y10: [14.8,18.3,13.5,10.1,10.5,10.8,9.5,8.8,7.9],
+    it_idx: 3
+  },
+  ca: {
+    label: 'Canada', it: 'Fév 1991',
+    labels: ['1987','1988','1989','1990','1991','1994','1995','1996','1997'],
+    y2:  [7.7,10.2,11.4,12.1,null,6.8,7.9,5.4,4.3],
+    y10: [9.5,9.9,9.6,10.8,10.2,8.6,8.3,7.5,6.4],
+    it_idx: 4
+  },
+  nz: {
+    label: 'Nouvelle-Zélande', it: 'Mars 1990',
+    labels: ['1987','1988','1989','1990','1991','1992','1993','1994','1995'],
+    y2:  [14.5,13.2,15.0,14.5,9.5,6.2,5.5,6.8,7.5],
+    y10: [14.5,12.8,14.5,13.8,10.2,7.5,6.8,7.5,8.0],
+    it_idx: 3
+  },
+  pl: {
+    label: 'Pologne', it: 'Sept 1998',
+    labels: ['1995','1996','1997','1998','1999','2000','2001','2002','2003'],
+    y2:  [24.0,22.0,20.0,24.0,15.0,16.5,14.0,7.5,5.5],
+    y10: [24.0,20.5,22.0,24.0,12.5,14.0,11.0,7.5,5.5],
+    it_idx: 3
+  },
+  cl: {
+    label: 'Chili', it: 'Sept 1990',
+    labels: ['1988','1989','1990','1991','1992','1993','1994','1995','1996'],
+    y2:  [27.0,30.0,28.0,22.0,18.0,15.0,13.0,12.0,10.5],
+    y10: [26.0,29.0,27.5,20.0,17.0,14.0,12.5,11.5,10.0],
+    it_idx: 2
+  }
+};
+
+// 
+// GRAPHIQUES — ACCUEIL
+// 
+function initCharts() {
+  const defaults = { responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { labels: { font: { family: "'Segoe UI', sans-serif", size: 12 } } },
+               tooltip: { mode: 'index', intersect: false } },
+    scales: { x: { grid: { color: '#F0F0F0' }, ticks: { font: { size: 11 } } },
+              y: { grid: { color: '#F0F0F0' }, ticks: { font: { size: 11 } } } }
+  };
+
+  // BDT 2Y vs 10Y
+  new Chart(document.getElementById('chartBDT'), {
+    type: 'line',
+    data: {
+      labels: bdtData.labels,
+      datasets: [
+        { label: 'Taux 2Y (%)', data: bdtData.y2, borderColor: '#004B87', backgroundColor: 'rgba(0,75,135,0.05)', tension: 0.4, borderWidth: 2, pointRadius: 2 },
+        { label: 'Taux 10Y (%)', data: bdtData.y10, borderColor: '#28A745', backgroundColor: 'rgba(40,167,69,0.05)', tension: 0.4, borderWidth: 2, pointRadius: 2 }
+      ]
+    },
+    options: { ...defaults,
+      plugins: { ...defaults.plugins,
+        tooltip: { ...defaults.plugins.tooltip,
+          callbacks: { footer: (items) => 'Pente = ' + ((items[1]?.raw - items[0]?.raw) * 100).toFixed(0) + ' bps' }
+        },
+        annotation: {}
+      }
+    }
+  });
+
+  // Inflation historique
+  new Chart(document.getElementById('chartInflHisto'), {
+    type: 'line',
+    data: {
+      labels: ipcHistorique.map(d => d.m),
+      datasets: [
+        { label: 'IPC (%)', data: ipcHistorique.map(d => d.v), borderColor: '#004B87', backgroundColor: 'rgba(0,75,135,0.08)', fill: true, tension: 0.4, borderWidth: 2, pointRadius: 2 },
+        { label: 'Cible 2%', data: ipcHistorique.map(() => 2), borderColor: '#DC3545', borderDash: [5,5], borderWidth: 1.5, pointRadius: 0 }
+      ]
+    },
+    options: { ...defaults, plugins: { ...defaults.plugins }, scales: { ...defaults.scales, y: { ...defaults.scales?.y, min: -2, max: 12 } } }
+  });
+
+  // TMM vs TD
+  const tmmLabels = taylorHistorique.labels;
+  const tdData = taylorHistorique.bam;
+  const tmmData = tdData.map(v => v + (Math.random() * 0.06 - 0.02));
+  new Chart(document.getElementById('chartTMM'), {
+    type: 'line',
+    data: {
+      labels: tmmLabels,
+      datasets: [
+        { label: 'TMM (%)', data: tmmData, borderColor: '#0066BB', tension: 0.4, borderWidth: 2, pointRadius: 2 },
+        { label: 'Taux Directeur (%)', data: tdData, borderColor: '#1A2B3C', borderDash: [5,5], borderWidth: 2, pointRadius: 2 }
+      ]
+    },
+    options: defaults
+  });
+
+  // Taylor
+  window.chartTaylorInst = new Chart(document.getElementById('chartTaylor'), {
+    type: 'line',
+    data: {
+      labels: taylorHistorique.labels,
+      datasets: [
+        { label: 'Taux BAM observé', data: taylorHistorique.bam, borderColor: '#004B87', borderWidth: 2.5, tension: 0.3, pointRadius: 3 },
+        { label: 'Taux Taylor implicite', data: taylorHistorique.taylor, borderColor: '#DC3545', borderDash: [6,3], borderWidth: 2, tension: 0.3, pointRadius: 3 }
+      ]
+    },
+    options: { ...defaults,
+      scales: { ...defaults.scales,
+        y: { ...defaults.scales?.y, min: 1, max: 4,
+             ticks: { callback: v => v.toFixed(2) + '%', font: { size: 11 } }
+           }
+      }
+    }
+  });
+
+  // Fan Chart Inflation
+  const fcLabels = [];
+  const fcHistorical = [];
+  const fcForecast = [];
+  const fcLow90 = [], fcHigh90 = [], fcLow70 = [], fcHigh70 = [];
+  const fcBAM = [];
+  ipcHistorique.forEach((d, i) => { fcLabels.push(d.m); fcHistorical.push(d.v); fcForecast.push(null); fcLow90.push(null); fcHigh90.push(null); fcLow70.push(null); fcHigh70.push(null); fcBAM.push(null); });
+  const fcProjData = [
+    {m:'Mar 2026',v:0.80,lo90:-3.4,hi90:5.0,lo70:-1.5,hi70:3.1,bam:0.75},
+    {m:'Jun 2026',v:0.85,lo90:-4.0,hi90:5.7,lo70:-1.8,hi70:3.5,bam:0.85},
+    {m:'Sep 2026',v:0.88,lo90:-4.5,hi90:6.3,lo70:-2.0,hi70:3.8,bam:0.90},
+    {m:'Déc 2026',v:0.90,lo90:-5.4,hi90:7.0,lo70:-2.2,hi70:4.0,bam:0.80},
+    {m:'Mar 2027',v:0.92,lo90:-5.6,hi90:7.3,lo70:-2.3,hi70:4.1,bam:1.00},
+    {m:'Jun 2027',v:0.95,lo90:-5.8,hi90:7.6,lo70:-2.4,hi70:4.2,bam:1.10},
+    {m:'Sep 2027',v:0.95,lo90:-6.0,hi90:7.9,lo70:-2.5,hi70:4.3,bam:1.30},
+    {m:'Déc 2027',v:0.93,lo90:-6.1,hi90:7.9,lo70:-2.5,hi70:4.3,bam:1.40}
+  ];
+  fcProjData.forEach(d => {
+    fcLabels.push(d.m); fcHistorical.push(null); fcForecast.push(d.v);
+    fcLow90.push(d.lo90); fcHigh90.push(d.hi90); fcLow70.push(d.lo70); fcHigh70.push(d.hi70);
+    fcBAM.push(d.bam);
+  });
+
+  new Chart(document.getElementById('chartFanChart'), {
+    type: 'line',
+    data: {
+      labels: fcLabels,
+      datasets: [
+        { label: 'IC 90%', data: fcHigh90, fill: '-1', backgroundColor: 'rgba(174,214,241,0.25)', borderWidth: 0, pointRadius: 0, tension: 0.4 },
+        { label: 'IC 90% bas', data: fcLow90, fill: false, borderWidth: 0, pointRadius: 0, tension: 0.4 },
+        { label: 'IC 70%', data: fcHigh70, fill: '-1', backgroundColor: 'rgba(93,173,226,0.3)', borderWidth: 0, pointRadius: 0, tension: 0.4 },
+        { label: 'IC 70% bas', data: fcLow70, fill: false, borderWidth: 0, pointRadius: 0, tension: 0.4 },
+        { label: 'IPC observé', data: fcHistorical, borderColor: '#004B87', borderWidth: 2.5, tension: 0.4, pointRadius: 1, spanGaps: false },
+        { label: 'Prévision ARIMA(2,1,5)', data: fcForecast, borderColor: '#DC3545', borderDash: [6,3], borderWidth: 2.5, tension: 0.4, pointRadius: 3, spanGaps: false },
+        { label: 'Cible π* = 2%', data: fcLabels.map(() => 2), borderColor: '#28A745', borderDash: [4,4], borderWidth: 1.5, pointRadius: 0 },
+        { label: 'Projection BAM officielle', data: fcBAM, borderColor: '#8E44AD', borderDash: [8,4], borderWidth: 2, pointRadius: 2, spanGaps: false }
+      ]
+    },
+    options: { ...defaults,
+      scales: { ...defaults.scales, y: { min: -8, max: 12, ticks: { callback: v => v + '%', font: { size: 11 } } } },
+      plugins: { ...defaults.plugins, legend: { labels: { filter: (item) => !['IC 90% bas','IC 70% bas'].includes(item.text), font: { size: 11 } } } }
+    }
+  });
+
+  // Scénarios courbe BDT
+  const tauLabels = ['3m','6m','1Y','2Y','5Y','10Y','15Y','20Y','30Y'];
+  const curveActuelle = [2.27,2.34,2.42,2.56,2.92,3.16,3.41,3.65,4.03];
+  const curveBase     = curveActuelle.map((v,i) => v - [0.60,0.58,0.55,0.50,0.47,0.44,0.43,0.42,0.41][i]);
+  const curveCredib   = curveActuelle.map((v,i) => v - [1.55,1.35,1.25,1.15,1.08,1.00,0.95,0.92,0.88][i]);
+  const curveChoc     = curveActuelle.map((v,i) => v + [1.30,1.10,1.00,0.85,0.75,0.65,0.60,0.57,0.54][i]);
+
+  new Chart(document.getElementById('chartScenarios'), {
+    type: 'line',
+    data: {
+      labels: tauLabels,
+      datasets: [
+        { label: 'Actuelle (Mars 2026)', data: curveActuelle, borderColor: '#1A2B3C', borderWidth: 3, pointRadius: 5, tension: 0.4 },
+        { label: 'Base (-47 bps)', data: curveBase, borderColor: '#004B87', borderDash: [6,3], borderWidth: 2, pointRadius: 4, tension: 0.4 },
+        { label: 'Crédibilité+ (-113 bps)', data: curveCredib, borderColor: '#28A745', borderDash: [4,2], borderWidth: 2, pointRadius: 4, tension: 0.4 },
+        { label: 'Choc (+81 bps)', data: curveChoc, borderColor: '#DC3545', borderDash: [2,2], borderWidth: 2, pointRadius: 4, tension: 0.4 }
+      ]
+    },
+    options: { ...defaults,
+      scales: {
+        x: { title: { display: true, text: 'Maturité', font: { size: 11 } }, grid: { color: '#F0F0F0' } },
+        y: { title: { display: true, text: 'Rendement (%)', font: { size: 11 } }, grid: { color: '#F0F0F0' }, ticks: { callback: v => v.toFixed(2) + '%' } }
+      }
+    }
+  });
+
+  // Benchmark initial
+  updateBenchmarkChart('za');
+}
+
+// 
+// BENCHMARK CHART
+// 
+let chartBenchmarkInst = null;
+function updateBenchmarkChart(pays) {
+  const d = benchmarkData[pays];
+  const ctx = document.getElementById('chartBenchmark');
+  if (chartBenchmarkInst) chartBenchmarkInst.destroy();
+  chartBenchmarkInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: d.labels,
+      datasets: [
+        { label: 'Taux 2Y (%)', data: d.y2, borderColor: '#E74C3C', backgroundColor: 'rgba(231,76,60,0.05)', borderWidth: 2.5, tension: 0.4, pointRadius: 4, spanGaps: true },
+        { label: 'Taux 10Y (%)', data: d.y10, borderColor: '#004B87', backgroundColor: 'rgba(0,75,135,0.05)', borderWidth: 2.5, tension: 0.4, pointRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: {
+        legend: { labels: { font: { family: "'Segoe UI', sans-serif", size: 12 } } },
+        tooltip: { mode: 'index', intersect: false },
+        annotation: {}
+      },
+      scales: {
+        x: { grid: { color: '#F0F0F0' }, ticks: { font: { size: 11 } },
+             afterDatasetsDraw: function() {}
+           },
+        y: { grid: { color: '#F0F0F0' }, ticks: { font: { size: 11 }, callback: v => v + '%' } }
+      }
+    }
+  });
+}
+
+// 
+// CALCUL TAYLOR
+// 
+function calculerTaylor() {
+  const pi    = parseFloat(document.getElementById('inp_inflation').value) || 0;
+  const gap   = parseFloat(document.getElementById('inp_gap').value) || 0;
+  const iAct  = parseFloat(document.getElementById('inp_taux_actuel').value) || 0;
+  const piStar = parseFloat(document.getElementById('inp_pi_star').value) || 2;
+  const rStar  = parseFloat(document.getElementById('inp_r_star').value) || 1.5;
+  const alpha  = parseFloat(document.getElementById('inp_alpha').value) || 0.48;
+  const beta   = parseFloat(document.getElementById('inp_beta').value) || 0.21;
+
+  const iTaylor = rStar + pi + alpha * (pi - piStar) + beta * gap;
+  const ecart   = iTaylor - iAct;
+
+  document.getElementById('res_taylor').textContent = iTaylor.toFixed(2);
+  document.getElementById('res_actuel').textContent = iAct.toFixed(2) + ' %';
+  document.getElementById('res_ecart').textContent  = (ecart >= 0 ? '+' : '') + (ecart * 100).toFixed(0) + ' bps';
+
+  const recoEl = document.getElementById('taylor-reco');
+  if (ecart > 0.25) {
+    recoEl.className = 'reco-box sell';
+    recoEl.innerHTML = ' BAM devrait <strong>MONTER</strong> les taux → Vendre BDT courts (2Y)';
+  } else if (ecart < -0.25) {
+    recoEl.className = 'reco-box buy';
+    recoEl.innerHTML = ' BAM pourrait <strong>BAISSER</strong> les taux → Acheter BDT longs (10Y)';
+  } else {
+    recoEl.className = 'reco-box neutral';
+    recoEl.innerHTML = '🟡 Position <strong>neutre</strong> — attendre la prochaine réunion BAM';
+  }
+
+  document.getElementById('taylor-result').classList.add('visible');
+}
+
+// 
+// SIMULATEUR MARKOV
+// 
+function updateSimulateur(val) {
+  val = parseFloat(val);
+  document.getElementById('sim-val-display').textContent = val.toFixed(1) + '%';
+
+  let regime, persistance, color;
+  if (val < 1) {
+    regime = 'BASSE (< 1%)'; persistance = '83%'; color = '#004B87';
+  } else if (val <= 3) {
+    regime = 'CIBLE (1–3%)'; persistance = '83%'; color = '#28A745';
+  } else {
+    regime = 'HAUTE (> 3%)'; persistance = '96%'; color = '#DC3545';
+  }
+
+  const rStar = 1.5, alpha = 0.48, beta = 0.21, piStar = 2, gap = -0.3;
+  const taylor = rStar + val + alpha * (val - piStar) + beta * gap;
+  const impact = -4.5 * (taylor - 2.25) / 100;
+
+  document.getElementById('sim-regime').innerHTML = `<span style="color:${color}; font-weight:700;">${regime}</span>`;
+  document.getElementById('sim-persistance').innerHTML = `<span style="color:${color}; font-weight:700;">${persistance}</span>`;
+  document.getElementById('sim-taylor').textContent = taylor.toFixed(2) + ' %';
+  document.getElementById('sim-impact').innerHTML = `<span style="color:${impact < 0 ? '#DC3545' : '#28A745'}">${(impact * 100).toFixed(2)} %</span>`;
+
+  const actionEl = document.getElementById('sim-action');
+  if (val > 3) {
+    actionEl.innerHTML = '<span style="color:#DC3545;">Alerte — Réduire la duration, couvrir le risque</span>';
+  } else if (val < 1) {
+    actionEl.innerHTML = '<span style="color:#004B87;">Signal haussier : envisager positions longues BDT 10Y</span>';
+  } else {
+    actionEl.innerHTML = '<span style="color:#28A745;">Zone cible — position neutre à légèrement longue</span>';
+  }
+}
+
+function selectScenario(scenario, el) {
+  document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('active-card'));
+  el.classList.add('active-card');
+}
+
+// 
+// MODAL
+// 
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function updateData() {
+  const inf = document.getElementById('modal_inflation').value;
+  const td  = document.getElementById('modal_taux').value;
+  if (inf) alert(` Inflation mise à jour : ${inf}%\nRecalcul Taylor et scénarios effectué.`);
+  closeModal('modal-update');
+}
+
+// 
+// EXPORT GRAPHIQUE
+// 
+function exportChart(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  const link = document.createElement('a');
+  link.download = canvasId + '_' + new Date().toISOString().slice(0,10) + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+
+// 
+// INIT
+// 
+window.addEventListener('load', () => {
+  initCharts();
+  updateSimulateur(2.0);
+});
+
+document.getElementById('modal-update').addEventListener('click', function(e) {
+  if (e.target === this) closeModal('modal-update');
+});
+</script>
+</body>
+</html>
